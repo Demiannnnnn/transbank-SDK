@@ -45,4 +45,4 @@ cargo publish -p transbank-pos-cli
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Luego: release en GitHub con el CHANGELOG, y en `rework-sistema-facturacion` reemplazar cualquier dependencia `path`/`git` por la versión publicada.
+Luego: release en GitHub con el CHANGELOG, y en `gestion-comercial` reemplazar cualquier dependencia `path`/`git` por la versión publicada.

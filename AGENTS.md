@@ -32,7 +32,7 @@ SDK **no oficial** en Rust para comunicarse con los terminales POS de Transbank 
 - Trabaja **únicamente** en la tarea asignada, en el orden de `tasks/README.md`. Una tarea a la vez.
 - NUNCA hagas refactors, renombres o "mejoras" fuera del alcance. NUNCA implementes por adelantado funcionalidades de otras tareas.
 - Si necesitas cambiar algo fuera del alcance para completar la tarea: hazlo **mínimo** y justifícalo en el reporte. Si es grande, detente y repórtalo (`blocked`).
-- **Alcance del sistema de archivos:** solo este repositorio. Los repos hermanos (`../rework-sistema-facturacion`, `../telemetry-*`) se pueden **leer** como referencia; NUNCA modificarlos ni ejecutar git en ellos salvo lectura. Los SDKs oficiales de Transbank se pueden leer en GitHub como referencia (§7, LEG-*).
+- **Alcance del sistema de archivos:** solo este repositorio. Los repos hermanos (`../gestion-comercial`, `../telemetry-*`) se pueden **leer** como referencia; NUNCA modificarlos ni ejecutar git en ellos salvo lectura. Los SDKs oficiales de Transbank se pueden leer en GitHub como referencia (§7, LEG-*).
 
 ## 4. Git y ramas (reglas del dueño — sin excepciones)
 

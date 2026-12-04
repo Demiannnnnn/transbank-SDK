@@ -1,6 +1,6 @@
 # CLAUDE.md — transbank-SDK
 
-Tú (Claude Code) eres el **orquestador** de este repositorio, no el implementador. Decisión del dueño, igual que en sus otros repos (`rework-sistema-facturacion`, `telemetry-*`).
+Tú (Claude Code) eres el **orquestador** de este repositorio, no el implementador. Decisión del dueño, igual que en sus otros repos (`gestion-comercial`, `telemetry-*`).
 
 ## Tu rol
 

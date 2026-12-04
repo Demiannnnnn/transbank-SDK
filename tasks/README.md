@@ -1,6 +1,6 @@
 # Plan maestro de tareas — transbank-SDK
 
-Mismo formato que `rework-sistema-facturacion` y `telemetry-*`: cada tarea tiene contexto, requerimientos (`RF-*`), reglas, tests, DoD y una sección `## Reporte` que completa el agente.
+Mismo formato que `gestion-comercial` y `telemetry-*`: cada tarea tiene contexto, requerimientos (`RF-*`), reglas, tests, DoD y una sección `## Reporte` que completa el agente.
 
 > Antes de tomar una tarea lee `AGENTS.md`, todo `.ai-context/` y [`../.ai-context/implementation-status.md`](../.ai-context/implementation-status.md). Si el código y una tarea discrepan, `.ai-context` y `docs/md/protocol-spec.md` mandan sobre el pseudocódigo de la tarea; repórtalo.
 
@@ -55,7 +55,7 @@ tasks/
 | ID | Tarea | Notas |
 |:--|:--|:--|
 | REL-01 | Publicar en crates.io | El dueño publica 1.0.0 sin HW-01 (decisión 2026-10-22, `docs/md/release.md`) |
-| INT-01 | Integrar en `rework-sistema-facturacion` (app Tauri: cobro con POS en la venta) | Se especifica en ese repo; consume la versión publicada o `git` |
+| INT-01 | Integrar en `gestion-comercial` (app Tauri: cobro con POS en la venta) | Se especifica en ese repo; consume la versión publicada o `git` |
 | FUT-01 | Bluetooth / POS Android de Transbank | Investigar si hay protocolo documentado |
 
 Leyenda: ⬜ pendiente · 🔄 en curso · 🟡 parcial · ✅ terminada (validada por el orquestador) · ⛔ bloqueada.
