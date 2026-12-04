@@ -6,7 +6,7 @@ actor "Cajero / Operador" as cajero
 actor "Cliente (Pagador)" as cliente
 actor "Técnico / Integrador" as tecnico
 
-rectangle "Sistema de Facturación / Host\n[app escritorio Tauri / caja]\nrework-sistema-facturacion" as host
+rectangle "Sistema de Facturación / Host\n[app escritorio Tauri / caja]\ngestion-comercial" as host
 rectangle "transbank-SDK\n[librería Rust]\ntransbank-pos" as sdk
 rectangle "Terminal POS Transbank\n[hardware físico]\nVerifone VX520 / Ingenico Desk 3500" as pos
 rectangle "Red Transbank\n[switch adquirente]\nAutorización bancaria" as red_tbk
