@@ -3,7 +3,7 @@
 Un POS falso que habla el protocolo de `docs/md/protocol-spec.md` desde el lado del terminal. Sirve para:
 
 1. Los tests de integración del SDK (QA-02).
-2. Los tests de las apps que usan el SDK (p. ej. `rework-sistema-facturacion`).
+2. Los tests de las apps que usan el SDK (p. ej. `gestion-comercial`).
 3. Probar la CLI y demos sin hardware.
 
 No es un emulador de un modelo concreto: implementa la spec y permite **inyectar fallas**.

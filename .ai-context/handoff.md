@@ -12,8 +12,8 @@
 
 ## 2. Origen y decisiones del dueño
 
-- **2026-10-03** (en `rework-sistema-facturacion`, `.ai-context/handoff.md` §6.1, tarea FUT-01): la integración con Transbank POS Integrado se hace en Rust como módulo **genérico y autocontenido** (protocolo serial + transporte + simulador, sin tipos de ese proyecto), en un **repo propio**, licencia dual MIT/Apache-2.0, citando los SDKs oficiales (BSD-3-Clause) y declarando que es **no oficial**. **No publicar sin validar con un POS real en modo integrado.** Objetivo: portafolio, no negocio.
-- **2026-10-21**: el dueño creó este repo y pidió construirlo con la misma estructura que `rework-sistema-facturacion` (`.ai-context/`, `AGENTS.md`, `tasks/`, README). Reglas de ramas: solo `develop-AGENTS` y ramas propias `dev/*`; `main` y `develop` no se tocan.
+- **2026-10-03** (en `gestion-comercial`, `.ai-context/handoff.md` §6.1, tarea FUT-01): la integración con Transbank POS Integrado se hace en Rust como módulo **genérico y autocontenido** (protocolo serial + transporte + simulador, sin tipos de ese proyecto), en un **repo propio**, licencia dual MIT/Apache-2.0, citando los SDKs oficiales (BSD-3-Clause) y declarando que es **no oficial**. **No publicar sin validar con un POS real en modo integrado.** Objetivo: portafolio, no negocio.
+- **2026-10-21**: el dueño creó este repo y pidió construirlo con la misma estructura que `gestion-comercial` (`.ai-context/`, `AGENTS.md`, `tasks/`, README). Reglas de ramas: solo `develop-AGENTS` y ramas propias `dev/*`; `main` y `develop` no se tocan.
 - Decisiones de diseño del orquestador (ADR-01…11 en `architecture.md`): núcleo sans-IO, API bloqueante primero, rechazo ≠ error, sin reintento de ventas tras el ACK, simulador como crate propio.
 
 ## 3. Cómo retomar en otro equipo
@@ -47,3 +47,9 @@ Igual que en los otros repos del dueño (`CLAUDE.md`): Claude orquesta y no escr
 | Clones de los SDKs oficiales usados para la spec | scratchpad de la sesión del 2026-10-21 (borrado) | `git clone --depth 1 https://github.com/TransbankDevelopers/transbank-pos-sdk-{nodejs,dotnet,c}` |
 | Logs y resúmenes de agy | `~/.cache/tbk-orchestration/` | No se necesitan |
 | Memoria de Claude Code | `~/.claude/projects/.../memory/` | Este archivo la reemplaza |
+
+## 2026-12-04 — HDOC-02 cerrada
+
+El trabajo parcial de agy en la rama `dev/hdoc-04` era en realidad HDOC-02 (informe técnico 43 págs. e
+informe de diagramas 27 págs.). Claude lo cerró (compilación, cifras de pruebas reales: 405) y lo integró.
+Pendientes de documentación: HDOC-03 (legal y seguridad) y HDOC-04 (guía de integración y pruebas).

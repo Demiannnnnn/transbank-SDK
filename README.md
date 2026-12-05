@@ -9,7 +9,7 @@ SDK **no oficial** en Rust para comunicarse con los terminales **POS de Transban
 ## Qué es y para quién
 
 Una solución moderna, segura y sin dependencias pesadas para desarrolladores e integradores que necesitan cobrar con tarjeta en puntos de venta en Chile. Diseñado específicamente para:
-- **Software de punto de venta (POS) y cajas registradoras:** aplicaciones de escritorio (ej. [rework-sistema-facturacion](https://github.com/Demiannnnnn/rework-sistema-facturacion) en Tauri/Rust), kioscos de autoservicio y terminales de autoservicio.
+- **Software de punto de venta (POS) y cajas registradoras:** aplicaciones de escritorio (ej. [gestion-comercial](https://github.com/Demiannnnnn/gestion-comercial) en Tauri/Rust), kioscos de autoservicio y terminales de autoservicio.
 - **Entornos desatendidos:** máquinas de autoservicio que se comunican a 19200 baudios y requieren control directo del comprobante.
 - **Pruebas y desarrollo continuo:** desarrollo ágil sin necesidad de hardware físico mediante un simulador configurable y transparente al código de negocio.
 
@@ -366,5 +366,5 @@ Las partes derivadas de los SDKs oficiales de Transbank conservan su licencia or
 ## Relación con el ecosistema raysac
 
 `transbank-SDK` forma parte del ecosistema de software libre y aplicaciones de escritorio de raysac:
-- **`rework-sistema-facturacion`:** aplicación de escritorio multiplataforma (Tauri / Rust) para emisión de boletas y control de inventario en comercios chilenos, que consume `transbank-pos` para resolver los cobros presenciales con tarjeta.
+- **`gestion-comercial`:** aplicación de escritorio multiplataforma (Tauri / Rust) para emisión de boletas y control de inventario en comercios chilenos, que consume `transbank-pos` para resolver los cobros presenciales con tarjeta.
 - **`sii-sdk`:** biblioteca en Rust para la firma electrónica XML, generación de timbre electrónico (TED) y envío de Documentos Tributarios Electrónicos (DTE) al Servicio de Impuestos Internos (SII).

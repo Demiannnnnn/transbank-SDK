@@ -4,7 +4,7 @@
 
 Una librería Rust para que un software de punto de venta (caja, POS de un comercio, kiosco de autoatención) **cobre con tarjeta** usando un terminal físico de Transbank conectado al computador. El software dice "cobra $12.000 de la boleta ABC123"; el terminal pide la tarjeta al cliente, habla con Transbank y devuelve el resultado. El SDK es el traductor entre ambos.
 
-Motivación: el dueño necesita esta integración en `rework-sistema-facturacion` (app de escritorio Tauri/Rust) y Transbank no publica SDK para Rust. Decisión del dueño (2026-10-03): hacerlo como **librería pública, genérica, sin tipos de ese proyecto**, con licencia MIT/Apache-2.0, para portafolio y para la comunidad. No es un negocio.
+Motivación: el dueño necesita esta integración en `gestion-comercial` (app de escritorio Tauri/Rust) y Transbank no publica SDK para Rust. Decisión del dueño (2026-10-03): hacerlo como **librería pública, genérica, sin tipos de ese proyecto**, con licencia MIT/Apache-2.0, para portafolio y para la comunidad. No es un negocio.
 
 ## 2. Actores
 

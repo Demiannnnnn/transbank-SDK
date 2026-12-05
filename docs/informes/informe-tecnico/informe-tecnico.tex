@@ -83,7 +83,7 @@ La Tabla~\ref{tab:metricas-repo} resume el estado técnico cuantitativo verifica
 \endlastfoot
 Crates en el workspace & 3 (\texttt{pos}, \texttt{sim}, \texttt{cli}) & \texttt{Cargo.toml} \\
 Edición de Rust / MSRV & Edición 2024 / MSRV 1.85 & \texttt{Cargo.toml} \\
-Total de pruebas automatizadas & 401 pruebas (unitarias, integración, doc) & \texttt{cargo test} \\
+Total de pruebas automatizadas & 405 pruebas (unitarias, integración, doc) & \texttt{cargo test} \\
 Mutantes analizados (\texttt{cargo-mutants}) & 654 mutantes (0 escapes) & \texttt{TEST-01} \\
 Lints de compilación y Clippy & Deny estricto sin warnings & \texttt{[workspace.lints]} \\
 Licencia de distribución & Dual MIT / Apache-2.0 & \texttt{LICENSE-*} \\
@@ -352,32 +352,32 @@ deliberadamente las siguientes dependencias comunes:
 \subsection{Árbol de directorios del workspace}
 \begin{lstlisting}[language=bash,caption={Estructura física del repositorio transbank-SDK.}]
 transbank-SDK/
-├── Cargo.toml                 # Configuración de workspace Cargo y lints comunes
-├── Cargo.lock                 # Bloqueo de dependencias reproducibles
-├── clippy.toml                # Políticas estrictas de auditoría de código
-├── rustfmt.toml               # Formato de código (edición 2024)
-├── .github/workflows/ci.yml   # Pipeline de integración continua
-├── crates/
-│   ├── transbank-pos/         # Biblioteca principal del SDK (sans-IO + clientes)
-│   │   ├── Cargo.toml         # Features: serial (default), serde, tracing, tokio
-│   │   └── src/
-│   │       ├── lib.rs         # Re-exports de API pública y directivas forbid
-│   │       ├── error.rs       # Enumeración Error y alias Result
-│   │       ├── codes.rs       # ResponseCode e IntermediateStatus
-│   │       ├── exchange.rs    # Máquina de intercambio síncrona/asíncrona
-│   │       ├── link.rs        # Link<T, C> y configuración LinkConfig
-│   │       ├── protocol/      # lrc, frame, decoder, fields, types, function_codes
-│   │       ├── message/       # integrado, autoservicio, responses
-│   │       ├── client/        # PosIntegrado, PosAutoservicio
-│   │       ├── transport/     # Transport trait, memory, tcp, serial
-│   │       └── tokio/         # AsyncLink, AsyncPosIntegrado
-│   ├── transbank-pos-sim/     # Crate simulador de terminal POS
-│   │   ├── Cargo.toml
-│   │   └── src/               # PosSimulator, Scenario, SimTransport, servidor TCP
-│   └── transbank-pos-cli/     # Herramienta de línea de comandos
-│       ├── Cargo.toml
-│       └── src/main.rs        # Binario tbk-pos con subcomandos clap
-└── docs/                      # Documentación para humanos, diagramas e informes
+|-- Cargo.toml                 # Configuración de workspace Cargo y lints comunes
+|-- Cargo.lock                 # Bloqueo de dependencias reproducibles
+|-- clippy.toml                # Políticas estrictas de auditoría de código
+|-- rustfmt.toml               # Formato de código (edición 2024)
+|-- .github/workflows/ci.yml   # Pipeline de integración continua
+|-- crates/
+|   |-- transbank-pos/         # Biblioteca principal del SDK (sans-IO + clientes)
+|   |   |-- Cargo.toml         # Features: serial (default), serde, tracing, tokio
+|   |   `-- src/
+|   |       |-- lib.rs         # Re-exports de API pública y directivas forbid
+|   |       |-- error.rs       # Enumeración Error y alias Result
+|   |       |-- codes.rs       # ResponseCode e IntermediateStatus
+|   |       |-- exchange.rs    # Máquina de intercambio síncrona/asíncrona
+|   |       |-- link.rs        # Link<T, C> y configuración LinkConfig
+|   |       |-- protocol/      # lrc, frame, decoder, fields, types, function_codes
+|   |       |-- message/       # integrado, autoservicio, responses
+|   |       |-- client/        # PosIntegrado, PosAutoservicio
+|   |       |-- transport/     # Transport trait, memory, tcp, serial
+|   |       `-- tokio/         # AsyncLink, AsyncPosIntegrado
+|   |-- transbank-pos-sim/     # Crate simulador de terminal POS
+|   |   |-- Cargo.toml
+|   |   `-- src/               # PosSimulator, Scenario, SimTransport, servidor TCP
+|   `-- transbank-pos-cli/     # Herramienta de línea de comandos
+|       |-- Cargo.toml
+|       `-- src/main.rs        # Binario tbk-pos con subcomandos clap
+`-- docs/                      # Documentación para humanos, diagramas e informes
 \end{lstlisting}
 
 \subsection{Desglose de módulos en transbank-pos}
@@ -589,7 +589,7 @@ La regla matemática formal define el LRC como el resultado de aplicar una opera
 (inmediatamente posterior al carácter \texttt{<STX>} \texttt{0x02}) y el carácter delimitador
 \texttt{<ETX>} (\texttt{0x03}) inclusive:
 \begin{equation}
-\text{LRC} = B_1 \oplus B_2 \oplus B_3 \oplus \dots \oplus B_n \oplus \text{0x03}
+\mathrm{LRC} = B_1 \oplus B_2 \oplus B_3 \oplus \dots \oplus B_n \oplus \mathtt{0x03}
 \end{equation}
 
 \subsubsection{Ejemplo numérico paso a paso}
@@ -727,7 +727,7 @@ El aseguramiento de la calidad se organiza en cuatro niveles de verificación ri
 \end{enumerate}
 
 \subsection{Desglose de pruebas por suite}
-La Tabla~\ref{tab:desglose-tests} resume la distribución real de las 401 pruebas ejecutadas por \texttt{cargo test}.
+La Tabla~\ref{tab:desglose-tests} resume la distribución real de las 405 pruebas ejecutadas por \texttt{cargo test}.
 
 \begin{longtable}{@{}p{5.5cm}p{5.5cm}p{3.0cm}@{}}
 \caption{Distribución de pruebas automatizadas en el workspace.}\label{tab:desglose-tests}\\
@@ -760,10 +760,10 @@ Unitarias CLI \texttt{tbk-pos} & \texttt{transbank-pos-cli (main.rs)} & 9 prueba
 Integración CLI & \texttt{transbank-pos-cli/tests/cli.rs} & 28 pruebas \\
 CLI Autoservicio & \texttt{tests/cli\_autoservicio.rs} & 16 pruebas \\
 Pruebas de Humo (Smoke) & Varios crates & 4 pruebas \\
-Simulador POS y TCP Server & \texttt{transbank-pos-sim} & 56 pruebas \\
+Simulador POS y TCP Server & \texttt{transbank-pos-sim} (6 unitarias + 44 de \texttt{tests/simulator.rs}) & 50 pruebas \\
 Doctests de documentación & \texttt{transbank-pos} y \texttt{sim} & 39 pruebas \\
 \midrule
-\textbf{Total general verificado} & \textbf{Workspace completo} & \textbf{401 pruebas (0 fallas)} \\
+\textbf{Total general verificado} & \textbf{Workspace completo} & \textbf{405 pruebas (0 fallas)} \\
 \bottomrule
 \end{longtable}
 

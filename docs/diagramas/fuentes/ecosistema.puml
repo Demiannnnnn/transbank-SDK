@@ -3,7 +3,7 @@
 title Integración en el ecosistema raysac
 
 package "Puntos de Venta (Retail)" {
-  rectangle "rework-sistema-facturacion\n[App Escritorio Tauri/Rust]\nCaja atendida, gestión de ventas" as app_facturacion
+  rectangle "gestion-comercial\n[App Escritorio Tauri/Rust]\nCaja atendida, gestión de ventas" as app_facturacion
   rectangle "Kiosco Autoservicio\n[Terminal desatendido]\nAutoatención" as app_kiosco
 }
 
