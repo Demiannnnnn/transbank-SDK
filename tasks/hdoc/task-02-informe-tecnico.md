@@ -3,7 +3,7 @@
 | Atributo | Detalle |
 |:--|:--|
 | **ID** | `HDOC-02` |
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ completada (2026-12-04) |
 | **Depende de** | HDOC-01 |
 | **Rama** | `dev/hdoc-02` |
 | **Prioridad** | P1 |
@@ -49,4 +49,17 @@ Repositorio: `transbank-SDK` (tipo: lib; API HTTP: no; interfaz de usuario: no).
 
 ## Reporte
 
-_(lo completa agy)_
+Trabajo parcial de agy (rama `dev/hdoc-04`, cuota agotada 2026-11-23); cerrado por Claude el 2026-12-04.
+La rama se llamó hdoc-04 pero su contenido es esta tarea (HDOC-02); HDOC-04 sigue pendiente.
+
+- Correcciones de Claude: la ecuación del LRC usaba `\text` sin `amsmath` (tectonic se detenía; ahora
+  `\mathrm`/`\mathtt`); el árbol del repositorio usaba caracteres de caja que la fuente monoespaciada no
+  tiene (cambiados a ASCII); cifras de pruebas corregidas contra `cargo test --workspace --all-features` del
+  2026-12-04: **405** pruebas (no 401) y simulador **50** (6 unitarias + 44 de `tests/simulator.rs`, no 56).
+- Verificado contra el repo: versión 1.0.0, MSRV 1.85, edición 2024, dependencias y features de `Cargo.toml`,
+  654 mutantes de TEST-01 (`.ai-context/implementation-status.md`).
+- `docs/build-docs.sh` sin errores ni caracteres faltantes; `docs/build-docs.sh --check`: `OK: toda la
+  documentación generada está al día`.
+- Generados: `informe-tecnico.pdf` (43 páginas) + `.docx`; `informe-diagramas.pdf` (27 páginas) + `.docx`;
+  diagramas nuevos `casos-de-uso` y `despliegue` (.puml/.svg/.png). Revisadas visualmente la portada y la
+  página 17 (árbol del repositorio).
