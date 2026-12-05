@@ -4,7 +4,7 @@
 
 Una librería Rust para que un software de punto de venta (caja, POS de un comercio, kiosco de autoatención) **cobre con tarjeta** usando un terminal físico de Transbank conectado al computador. El software dice "cobra $12.000 de la boleta ABC123"; el terminal pide la tarjeta al cliente, habla con Transbank y devuelve el resultado. El SDK es el traductor entre ambos.
 
-Motivación: el dueño necesita esta integración en `rework-sistema-facturacion` (app de escritorio Tauri/Rust) y Transbank no publica SDK para Rust. Decisión del dueño (2026-10-03): hacerlo como **librería pública, genérica, sin tipos de ese proyecto**, con licencia MIT/Apache-2.0, para portafolio y para la comunidad. No es un negocio.
+Motivación: el dueño necesita esta integración en `gestion-comercial` (app de escritorio Tauri/Rust) y Transbank no publica SDK para Rust. Decisión del dueño (2026-10-03): hacerlo como **librería pública, genérica, sin tipos de ese proyecto**, con licencia MIT/Apache-2.0, para portafolio y para la comunidad. No es un negocio.
 
 ## 2. Actores
 
@@ -24,7 +24,7 @@ Motivación: el dueño necesita esta integración en `rework-sistema-facturacion
 | **POS Integrado** | Caja atendida: el cajero inicia el cobro desde el software | 115200 | Imprime el voucher en el propio POS; anulación por número de operación; totales y detalle del día |
 | **POS Autoservicio** | Kioscos y máquinas sin cajero | 19200 | Puede devolver el voucher al host para imprimirlo en la máquina; requiere inicialización; anula solo la última venta |
 
-Ambos usan el **mismo enlace** (tramas, ACK/NAK). Cambian los comandos y el orden de los campos (`docs/protocol-spec.md` §4–§7).
+Ambos usan el **mismo enlace** (tramas, ACK/NAK). Cambian los comandos y el orden de los campos (`docs/md/protocol-spec.md` §4–§7).
 
 ## 4. Operaciones (POS Integrado)
 

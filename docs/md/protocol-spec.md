@@ -10,7 +10,7 @@ Fuente: ingeniería inversa **de los SDKs oficiales** de Transbank (licencia BSD
 | .NET | `TransbankDevelopers/transbank-pos-sdk-dotnet` (`TransbankPosSDK/Services/PosService.cs`, `Responses/**`, `Utils/VoucherParser.cs`, tests) | Índices de campos de cada respuesta, NAK ante LRC inválido, fin del listado de detalle, voucher de 40 columnas, ejemplos de tramas |
 | C | `TransbankDevelopers/transbank-pos-sdk-c` (`src/hex_codes.h`, `transbank_serial_utils.c`, `transbank.c`) | Bytes de control, cálculo del LRC, 3 reintentos, baudios soportados |
 
-No existe en este repo documentación oficial del protocolo. Los puntos donde los SDKs no coinciden están en §10 (**preguntas abiertas**) y se cierran solo con un POS real (`docs/hardware-testing.md`).
+No existe en este repo documentación oficial del protocolo. Los puntos donde los SDKs no coinciden están en §10 (**preguntas abiertas**) y se cierran solo con un POS real (`docs/md/hardware-testing.md`).
 
 ---
 
@@ -333,3 +333,5 @@ Del SDK Node (`responseCodes.js`). Mensajes en español tal como los entrega Tra
 | OPEN-04 | ¿El POS acepta el ticket en minúsculas? Los ejemplos usan `abc123` | Se envía tal como lo da el usuario |
 | OPEN-05 | ¿Llegan bytes basura al abrir el puerto USB? | El decodificador los descarta (§2.4) |
 | OPEN-06 | Layout del voucher de cierre y de última venta en Integrado | Se expone crudo |
+| OPEN-07 | Relleno de la venta Autoservicio: §7 escribe `{amount}` y `{ticket}` sin formato. El SDK Node (`PosAutoservicio.js`, revisado 2026-11-05) rellena 9 y 6 dígitos | Se envía con relleno, como Integrado (AUTO-01). El simulador acepta el monto con o sin relleno |
+| OPEN-08 | Código de éxito de `1080`: §7 dice `90`; el SDK Node marca `successful` con `0` | `InitializationResponse::is_approved()` solo con `90`: un `00` se informa como no aprobado, el `response_code` queda disponible |

@@ -1,8 +1,8 @@
 # Plan maestro de tareas — transbank-SDK
 
-Mismo formato que `rework-sistema-facturacion` y `telemetry-*`: cada tarea tiene contexto, requerimientos (`RF-*`), reglas, tests, DoD y una sección `## Reporte` que completa el agente.
+Mismo formato que `gestion-comercial` y `telemetry-*`: cada tarea tiene contexto, requerimientos (`RF-*`), reglas, tests, DoD y una sección `## Reporte` que completa el agente.
 
-> Antes de tomar una tarea lee `AGENTS.md`, todo `.ai-context/` y [`../.ai-context/implementation-status.md`](../.ai-context/implementation-status.md). Si el código y una tarea discrepan, `.ai-context` y `docs/protocol-spec.md` mandan sobre el pseudocódigo de la tarea; repórtalo.
+> Antes de tomar una tarea lee `AGENTS.md`, todo `.ai-context/` y [`../.ai-context/implementation-status.md`](../.ai-context/implementation-status.md). Si el código y una tarea discrepan, `.ai-context` y `docs/md/protocol-spec.md` mandan sobre el pseudocódigo de la tarea; repórtalo.
 
 ## 1. Principios
 
@@ -45,8 +45,8 @@ tasks/
 | 8 | [CLI-01](cli/task-01-cli.md) | CLI `tbk-pos` | CLIENT-01, SERIAL-01 | P1 | ✅ |
 | 9 | [DOCS-01](docs/task-01-docs-and-release-prep.md) | Rustdoc, ejemplos, READMEs de crates, CHANGELOG, `publish --dry-run` | CLI-01 | P1 | ✅ |
 | 10 | [HW-01](hw/task-01-hardware-validation.md) | Validación con POS real (**dueño**) | CLI-01 | P0 para publicar | ⬜ |
-| 11 | [AUTO-01](auto/task-01-autoservicio.md) | POS Autoservicio (cliente + simulador + CLI) | CLIENT-01, SIM-01 | P2 | ⬜ |
-| 12 | [ASYNC-01](async/task-01-tokio.md) | API async con tokio | CLIENT-01, SERIAL-01 | P2 | ⬜ |
+| 11 | [AUTO-01](auto/task-01-autoservicio.md) | POS Autoservicio (cliente + simulador + CLI) | CLIENT-01, SIM-01 | P2 | ✅ |
+| 12 | [ASYNC-01](async/task-01-tokio.md) | API async con tokio | CLIENT-01, SERIAL-01 | P2 | ✅ |
 
 **Paralelismo posible:** SERIAL-01 ∥ AUTO-01 (tras CLIENT-01); AUTO-01 ∥ ASYNC-01. El núcleo (INFRA → PROTO → LINK → SIM → CLIENT) es secuencial.
 
@@ -54,8 +54,8 @@ tasks/
 
 | ID | Tarea | Notas |
 |:--|:--|:--|
-| REL-01 | Publicar en crates.io | Solo con autorización del dueño tras HW-01 (`docs/release.md`) |
-| INT-01 | Integrar en `rework-sistema-facturacion` (app Tauri: cobro con POS en la venta) | Se especifica en ese repo; consume la versión publicada o `git` |
+| REL-01 | Publicar en crates.io | El dueño publica 1.0.0 sin HW-01 (decisión 2026-10-22, `docs/md/release.md`) |
+| INT-01 | Integrar en `gestion-comercial` (app Tauri: cobro con POS en la venta) | Se especifica en ese repo; consume la versión publicada o `git` |
 | FUT-01 | Bluetooth / POS Android de Transbank | Investigar si hay protocolo documentado |
 
 Leyenda: ⬜ pendiente · 🔄 en curso · 🟡 parcial · ✅ terminada (validada por el orquestador) · ⛔ bloqueada.
@@ -89,3 +89,13 @@ INFRA-01 → PROTO-01 → PROTO-02 → LINK-01 → SIM-01 → CLIENT-01 ─┬�
 ## 5. Definición de terminado
 ## Reporte
 ```
+
+
+## Documentación para humanos (estándar del ecosistema, 2026-11-22)
+
+| ID | Tarea | Depende de | Estado |
+|:--|:--|:--|:--|
+| [HDOC-01](hdoc/task-01-estructura-diagramas-readme.md) | Estructura de docs para humanos, diagramas y README robusto | — | ✅ |
+| [HDOC-02](hdoc/task-02-informe-tecnico.md) | Informe técnico e informe de diagramas | HDOC-01 | ✅ |
+| [HDOC-03](hdoc/task-03-legal-seguridad.md) | Informe legal e informe de seguridad | HDOC-01 | ⬜ |
+| [HDOC-04](hdoc/task-04-despliegue-pruebas-usuario.md) | Despliegue/integración, pruebas | HDOC-01 | ⬜ |

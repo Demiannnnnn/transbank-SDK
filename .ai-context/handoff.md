@@ -1,6 +1,6 @@
 # Handoff — transbank-SDK
 
-Última actualización: 2026-10-21 (noche) — núcleo completo en `develop-AGENTS` (INFRA-01 … DOCS-01), implementado por Claude con la cuota Gemini en 0 %. Nada en curso. Siguiente: HW-01 (dueño) y, si se quiere, publicar `transbank-pos 0.0.1` de reserva (`docs/release.md` §0); luego AUTO-01/ASYNC-01.
+Última actualización: 2026-11-12 — auditoría del protocolo integrada (`docs/md/release-prep-2026-11.md`: TBK-01/03/04/07 corregidos, TBK-05/06 pendientes), 405 tests; propuesta del código 90 en PR #1 (borrador, decide el dueño); PR `develop-AGENTS → develop` abierto. Sin publicar ni tag. Antes: 2026-11-05 — AUTO-01 y ASYNC-01 integradas en `develop-AGENTS`, 396 tests, sin publicar ni tag. Nada en curso. HW-01 sigue siendo del dueño. Worktree de integración: `~/wt/tbk-int` (reemplaza a `../tbk-wt-orch`).
 
 ## 1. Estado
 
@@ -12,8 +12,8 @@
 
 ## 2. Origen y decisiones del dueño
 
-- **2026-10-03** (en `rework-sistema-facturacion`, `.ai-context/handoff.md` §6.1, tarea FUT-01): la integración con Transbank POS Integrado se hace en Rust como módulo **genérico y autocontenido** (protocolo serial + transporte + simulador, sin tipos de ese proyecto), en un **repo propio**, licencia dual MIT/Apache-2.0, citando los SDKs oficiales (BSD-3-Clause) y declarando que es **no oficial**. **No publicar sin validar con un POS real en modo integrado.** Objetivo: portafolio, no negocio.
-- **2026-10-21**: el dueño creó este repo y pidió construirlo con la misma estructura que `rework-sistema-facturacion` (`.ai-context/`, `AGENTS.md`, `tasks/`, README). Reglas de ramas: solo `develop-AGENTS` y ramas propias `dev/*`; `main` y `develop` no se tocan.
+- **2026-10-03** (en `gestion-comercial`, `.ai-context/handoff.md` §6.1, tarea FUT-01): la integración con Transbank POS Integrado se hace en Rust como módulo **genérico y autocontenido** (protocolo serial + transporte + simulador, sin tipos de ese proyecto), en un **repo propio**, licencia dual MIT/Apache-2.0, citando los SDKs oficiales (BSD-3-Clause) y declarando que es **no oficial**. **No publicar sin validar con un POS real en modo integrado.** Objetivo: portafolio, no negocio.
+- **2026-10-21**: el dueño creó este repo y pidió construirlo con la misma estructura que `gestion-comercial` (`.ai-context/`, `AGENTS.md`, `tasks/`, README). Reglas de ramas: solo `develop-AGENTS` y ramas propias `dev/*`; `main` y `develop` no se tocan.
 - Decisiones de diseño del orquestador (ADR-01…11 en `architecture.md`): núcleo sans-IO, API bloqueante primero, rechazo ≠ error, sin reintento de ventas tras el ACK, simulador como crate propio.
 
 ## 3. Cómo retomar en otro equipo
@@ -34,9 +34,10 @@ Igual que en los otros repos del dueño (`CLAUDE.md`): Claude orquesta y no escr
 
 ## 5. Pendientes del dueño
 
+0. Leer `docs/md/release-prep-2026-11.md` (versión recomendada 1.1.0, checklist HW-01/REL-01) y decidir PR #1 (`is_approved()` y el código 90). Revisar lo marcado en AUTO-01: OPEN-07 y OPEN-08 de `protocol-spec.md`; `SaleResponse::is_approved()` de Integrado acepta el código 90 (`implementation-status.md`); `CHANGELOG.md` [Unreleased] queda sin versión hasta que el dueño publique. Con las APIs nuevas, `transbank-pos-sim` y la CLI dependen de una `transbank-pos` posterior a la 1.0.0: al publicar hay que subir la versión del workspace y sus dependencias internas (minor). Desde ASYNC-01, `Link` usa `exchange.rs`: es un refactor interno de la 1.0.0, revisado y con la batería anterior intacta.
 1. Integrar `develop-AGENTS → develop` cuando quiera (dispara el CI en Linux/macOS/Windows).
-2. HW-01: probar con su POS Integrado siguiendo `docs/hardware-testing.md` (`cargo build -p transbank-pos-cli --release`).
-3. Opcional: publicar `transbank-pos 0.0.1` para reservar el nombre (`docs/release.md` §0; ya cumple el mínimo).
+2. HW-01: probar con su POS Integrado siguiendo `docs/md/hardware-testing.md` (`cargo build -p transbank-pos-cli --release`).
+3. Opcional: publicar `transbank-pos 0.0.1` para reservar el nombre (`docs/md/release.md` §0; ya cumple el mínimo).
 4. Autorizar REL-01 (0.1.0 en crates.io) tras HW-01.
 
 ## 6. Lo que no está en el repo
@@ -46,3 +47,9 @@ Igual que en los otros repos del dueño (`CLAUDE.md`): Claude orquesta y no escr
 | Clones de los SDKs oficiales usados para la spec | scratchpad de la sesión del 2026-10-21 (borrado) | `git clone --depth 1 https://github.com/TransbankDevelopers/transbank-pos-sdk-{nodejs,dotnet,c}` |
 | Logs y resúmenes de agy | `~/.cache/tbk-orchestration/` | No se necesitan |
 | Memoria de Claude Code | `~/.claude/projects/.../memory/` | Este archivo la reemplaza |
+
+## 2026-12-04 — HDOC-02 cerrada
+
+El trabajo parcial de agy en la rama `dev/hdoc-04` era en realidad HDOC-02 (informe técnico 43 págs. e
+informe de diagramas 27 págs.). Claude lo cerró (compilación, cifras de pruebas reales: 405) y lo integró.
+Pendientes de documentación: HDOC-03 (legal y seguridad) y HDOC-04 (guía de integración y pruebas).
