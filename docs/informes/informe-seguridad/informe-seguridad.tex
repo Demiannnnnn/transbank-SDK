@@ -1,0 +1,191 @@
+% informe-seguridad.tex — Informe de seguridad de transbank-SDK (TASK-HDOC-03).
+% Compilar con docs/build-docs.sh (tectonic -> PDF, pandoc -> DOCX).
+% Controles, rutas y pruebas citados se leyeron del repositorio (rama develop-AGENTS, 2026-12-07).
+\documentclass{../../plantilla/raysac-informe}
+
+\producto{transbank-SDK}
+\titulo{Informe de seguridad}
+\titulocorto{Informe de seguridad}
+\version{1.0.0}
+\fecha{2026-12-07}
+\clasificacion{Público}
+\autor{raysac}
+
+\begin{document}
+
+\portada
+
+\begin{controlversiones}
+  \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-03): activos, superficies, modelo STRIDE, controles con referencia a constraints.md y al código, trazas, respuesta a incidentes y brechas.}
+\end{controlversiones}
+\clearpage
+
+\preliminares
+
+\setlength{\emergencystretch}{3em}
+
+% =====================================================================
+\section{Resumen ejecutivo}
+
+El SDK \textbf{no maneja secretos}: no hay llaves, contraseñas ni datos completos de tarjeta; el POS cifra y
+habla con Transbank por su cuenta (\texttt{.ai-context/security-model.md} §1). Los riesgos reales son de
+\textbf{integridad del dinero} y de \textbf{disponibilidad de la caja}: cobrar dos veces, dar por aprobada una
+venta que no lo fue, filtrar datos parciales de tarjeta en registros, que la caja se caiga o se cuelgue con bytes
+basura, y que un simulador expuesto en la red se confunda con un POS real.
+
+Cada riesgo tiene un control con ID en \texttt{.ai-context/constraints.md} y pruebas: 312 \texttt{\#[test]} (207 en
+\texttt{transbank-pos}, 55 en la CLI, 50 en el simulador), 6 bloques \texttt{proptest} contra entradas
+arbitrarias, todo determinista y sin hardware (\texttt{QA-03}).
+
+% =====================================================================
+\section{Alcance}
+
+\begin{itemize}
+  \item \texttt{crates/transbank-pos}: librería; features \texttt{serial} (\texttt{serialport}), \texttt{tokio} y
+        \texttt{tokio-serial} (API asíncrona), \texttt{serde}, \texttt{tracing}.
+  \item \texttt{crates/transbank-pos-cli}: binario para operar el POS desde la terminal.
+  \item \texttt{crates/transbank-pos-sim}: simulador del POS para desarrollo y pruebas.
+\end{itemize}
+Fuera de alcance: el POS, la red de Transbank y el software de caja que integra el SDK.
+
+% =====================================================================
+\section{Activos}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\caption{Activos protegidos.}\label{tab:activos}\\
+\toprule
+\textbf{Activo} & \textbf{Impacto si se compromete} & \textbf{Protección} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Activo} & \textbf{Impacto si se compromete} & \textbf{Protección} \\
+\midrule
+\endhead
+Dinero del cliente final & Doble cobro & \texttt{LINK-02}, \texttt{LINK-03} (ADR-04) \\
+Dinero del comercio & Venta registrada como aprobada sin estarlo & \texttt{LINK-01}, \texttt{LINK-06}, \texttt{PROTO-05} \\
+Número de cuenta enmascarado y voucher & Privacidad del titular; alcance PCI del comercio & \texttt{SEC-02}, \texttt{SEC-03}; redacción en \texttt{message/responses.rs} y \texttt{json.rs} de la CLI \\
+Disponibilidad de la caja & Caja detenida & \texttt{PROTO-04}, \texttt{SAFE-02}, \texttt{LINK-04} \\
+Confianza en el origen de las respuestas & Ventas ``aprobadas'' falsas desde un simulador & \texttt{SEC-04}; \texttt{terminal\_id} \texttt{SIM00001} visible en la CLI \\
+Cadena de suministro & Código malicioso en cajas de comercios & Lista cerrada de dependencias; \texttt{Cargo.lock} versionado \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Superficies de ataque}
+
+\begin{enumerate}
+  \item \textbf{Puerto serie / USB:} bytes que llegan del POS (o de un dispositivo que se haga pasar por él).
+  \item \textbf{TCP:} \texttt{TcpTransport} para puentes serie–red; conecta a la dirección que da la aplicación y
+        no abre puertos de escucha.
+  \item \textbf{Simulador:} escucha en \texttt{127.0.0.1} por defecto; otra interfaz exige
+        \texttt{--allow-remote} e imprime un aviso (\texttt{crates/transbank-pos-sim/src/main.rs},
+        \texttt{tcp.rs}).
+  \item \textbf{CLI:} argumentos y archivos de salida (\texttt{--out}).
+  \item \textbf{Cadena de suministro:} dependencias de crates.io y los crates publicados.
+\end{enumerate}
+
+% =====================================================================
+\section{Modelo de amenazas (STRIDE)}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+\caption{Amenazas STRIDE y controles.}\label{tab:stride}\\
+\toprule
+\textbf{Categoría} & \textbf{Amenaza} & \textbf{Control (ID y código)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Categoría} & \textbf{Amenaza} & \textbf{Control (ID y código)} \\
+\midrule
+\endhead
+Suplantación & Un simulador expuesto en la red responde como POS & \texttt{SEC-04}: \emph{loopback} por defecto y \texttt{--allow-remote} explícito; la CLI marca ``SIMULADOR'' si \texttt{terminal\_id} empieza por \texttt{SIM} \\
+Manipulación & Trama alterada en el cable & \texttt{LINK-01}: LRC verificado antes de parsear; NAK y como máximo 3 reintentos, luego \texttt{Error::BadLrc} (\texttt{PROTO-02}, \texttt{protocol::lrc}) \\
+Manipulación & Respuesta de otra operación tomada como la esperada & \texttt{LINK-06}: \texttt{Error::UnexpectedResponse} con esperado, recibido y payload \\
+Manipulación & Valores inventados en campos ausentes & \texttt{PROTO-05}: ausente $\Rightarrow$ \texttt{None}; número inválido $\Rightarrow$ \texttt{Error::Parse} con el campo \\
+Repudio & Disputa sobre una venta & \texttt{PROTO-06}: se conserva el payload crudo y los códigos de autorización y operación tal como los envía el POS \\
+Divulgación & Número de cuenta o voucher en registros & \texttt{SEC-02}/\texttt{SEC-03}: \texttt{Debug} muestra \texttt{<redacted N chars>}; trazas completas solo en \texttt{trace} y redactadas; JSON de la CLI redactado salvo \texttt{--show-voucher} \\
+Denegación de servicio & Bytes basura o tramas gigantes cuelgan la caja & \texttt{PROTO-04} (sin pánico, \texttt{proptest}), \texttt{SAFE-02} (payload $\leq$ 4096, detalle $\leq$ 10.000 ventas, \texttt{Error::TooManyFrames} en \texttt{exchange.rs}), \texttt{LINK-07} (basura descartada) \\
+Denegación de servicio & POS que no responde & \texttt{LINK-04}: \emph{timeouts} configurables (ACK 2 s, respuesta 150 s) \\
+Elevación de privilegios & Doble cobro por reintento automático & \texttt{LINK-03}: nunca se reenvía una venta o anulación tras el ACK; prueba con POS simulado que no responde \\
+Elevación de privilegios & Anulación o cierre accidental desde la CLI & Confirmación interactiva salvo \texttt{--yes} (\texttt{confirm} en \texttt{main.rs} de la CLI) \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Controles implementados}
+
+\subsection{Código}
+\begin{itemize}
+  \item \texttt{unsafe\_code = "forbid"}, \texttt{unwrap\_used = "deny"} y \texttt{panic = "deny"} en los
+        \emph{lints} del workspace (\texttt{Cargo.toml}; \texttt{SAFE-01}).
+  \item Una operación a la vez (\texttt{\&mut self}, sin estado global; \texttt{LINK-05}); el puerto se cierra al
+        hacer \texttt{drop} y no hay hilos sin \texttt{join} (\texttt{SAFE-03}).
+  \item Montos enteros y tipos validados (\texttt{API-03}, \texttt{API-04}); validación antes de enviar
+        (\texttt{PROTO-07}).
+\end{itemize}
+
+\subsection{Criptografía}
+No aplica: el SDK no cifra ni firma. El cifrado de la transacción lo hace el POS con Transbank.
+
+\subsection{Trazas y datos}
+Sin la feature \texttt{tracing} la librería no escribe nada. Con ella, el destino es
+\texttt{transbank\_pos::link}; en \texttt{debug} solo eventos sin payload y en \texttt{trace} el payload con campos
+sensibles redactados. La librería nunca registra en \texttt{info}, \texttt{warn} ni \texttt{error}
+(\texttt{security-model.md} §3).
+
+\subsection{CI}
+\texttt{.github/workflows/}: \texttt{cargo fmt --check}, \texttt{clippy -D warnings} (también sin features por
+defecto), pruebas del workspace, documentación y compilación con todas las features.
+
+% =====================================================================
+\section{Respuesta a incidentes}
+
+\begin{enumerate}
+  \item \textbf{Sospecha de doble cobro:} consultar la última venta en el POS (\texttt{last\_sale}) y el detalle de
+        ventas antes de cualquier reintento; anular desde el POS si corresponde.
+  \item \textbf{Datos de tarjeta en registros de un integrador:} rotar y purgar los registros, revisar el nivel de
+        trazas configurado y evaluar las obligaciones de notificación (Ley 21.719, contrato con Transbank).
+  \item \textbf{Vulnerabilidad en el SDK:} reporte privado al mantenedor, corrección en una rama \texttt{dev/*},
+        versión de parche en crates.io (publica el dueño) y aviso a los usuarios.
+  \item \textbf{Trazas de hardware real subidas al repositorio:} deben anonimizarse antes (código de comercio de
+        prueba, cuentas enmascaradas, sin vouchers reales; \texttt{security-model.md} §6).
+\end{enumerate}
+No existe aún \texttt{SECURITY.md} con el canal de reporte.
+
+% =====================================================================
+\section{Brechas}\label{sec:brechas}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+\caption{Brechas de seguridad y acción propuesta.}\label{tab:brechas}\\
+\toprule
+\textbf{Brecha} & \textbf{Riesgo} & \textbf{Acción propuesta} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Brecha} & \textbf{Riesgo} & \textbf{Acción propuesta} \\
+\midrule
+\endhead
+Sin validación con POS real (\texttt{HW-01}) & Alto en producción & Ejecutar \texttt{docs/md/hardware-testing.md} con montos mínimos \\
+Sin \texttt{cargo audit}, \texttt{cargo deny} ni escaneo de secretos en CI & Medio & Agregarlos al CI \\
+Simulador sin autenticación con \texttt{--allow-remote} & Bajo (herramienta de desarrollo) & Mantener el aviso; nunca usarlo fuera de un entorno de pruebas \\
+Sin \texttt{SECURITY.md} & Bajo & Publicar el canal de reporte (repositorio público) \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Glosario}
+
+\begin{glosario}
+  \termino{ACK / NAK}{Acuse de recibo positivo o negativo de una trama.}
+  \termino{LRC}{Byte de control (XOR) que valida cada trama.}
+  \termino{STRIDE}{Suplantación, manipulación, repudio, divulgación, denegación de servicio y elevación de privilegios.}
+  \termino{Voucher}{Comprobante que imprime el POS.}
+\end{glosario}
+
+\section{Referencias}
+\begin{itemize}
+  \item \texttt{.ai-context/constraints.md} y \texttt{.ai-context/security-model.md}.
+  \item \texttt{docs/md/protocol-spec.md} y \texttt{docs/md/hardware-testing.md}.
+  \item Informe legal de este repositorio (\texttt{docs/informes/informe-legal/}).
+\end{itemize}
+
+\end{document}
