@@ -17,6 +17,7 @@
 
 \begin{controlversiones}
   \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-03): marco normativo y contractual que toca el SDK, cómo lo cumple el código, evidencia, brechas y matriz de cumplimiento.}
+  \cvfila{1.1}{2026-12-07}{raysac}{Corrección de cifras de pruebas con una ejecución real (HDOC-04).}
 \end{controlversiones}
 
 \avisolegalestandar
@@ -47,7 +48,7 @@ Conclusiones:
         venta o anulación después del ACK del POS (\texttt{LINK-03}, ADR-04).
   \item Licencias y marca: sin código copiado de los SDK oficiales (\texttt{LEG-02}); ``no oficial'' visible en
         README, documentación de los crates y \texttt{--help} (\texttt{LEG-03}).
-  \item 312 pruebas automatizadas (207 en la librería, 55 en la CLI, 50 en el simulador); \textbf{ninguna contra
+  \item 366 pruebas automatizadas (261 en la librería, 55 en la CLI, 50 en el simulador) más 39 ejemplos de documentación; \textbf{ninguna contra
         un POS real}: la validación con hardware (\texttt{HW-01}) sigue pendiente.
 \end{itemize}
 

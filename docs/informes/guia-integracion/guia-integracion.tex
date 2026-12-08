@@ -1,0 +1,249 @@
+% guia-integracion.tex — Guía de integración de transbank-SDK (TASK-HDOC-04).
+% Compilar con docs/build-docs.sh (tectonic -> PDF, pandoc -> DOCX).
+% Los dos ejemplos de código se compilaron (y el de pruebas se ejecutó) contra crates/ el 2026-12-07.
+\documentclass{../../plantilla/raysac-informe}
+
+\producto{transbank-SDK}
+\titulo{Guía de integración}
+\titulocorto{Guía de integración}
+\version{1.0.0}
+\fecha{2026-12-07}
+\clasificacion{Público}
+\autor{raysac}
+
+\begin{document}
+
+\portada
+
+\begin{controlversiones}
+  \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-04): instalación, features, cobro seguro sin doble cobro, simulador, CLI, errores, versionado y publicación.}
+\end{controlversiones}
+\clearpage
+
+\preliminares
+
+\setlength{\emergencystretch}{3em}
+
+% =====================================================================
+\section{A quién va dirigida}
+
+A equipos que integran un POS de Transbank (modelos \textbf{Integrado} y \textbf{Autoservicio}) en un software de
+caja escrito en Rust. El SDK es \textbf{no oficial}: no está afiliado ni respaldado por Transbank.
+
+Workspace \texttt{1.0.0}, Rust \texttt{edition 2024}, \texttt{rust-version 1.85}, licencia
+\texttt{MIT OR Apache-2.0}:
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+\toprule
+\textbf{Crate} & \textbf{Uso} \\
+\midrule
+\endhead
+\texttt{transbank-pos} & Librería: protocolo serie, enlace (ACK/NAK, LRC, reintentos), clientes \texttt{PosIntegrado} y \texttt{PosAutoservicio}. \\
+\texttt{transbank-pos-cli} & Binario \texttt{tbk-pos} para operar y diagnosticar el POS. \\
+\texttt{transbank-pos-sim} & Simulador del POS (en memoria y binario \texttt{tbk-pos-sim} por TCP). \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Instalación}
+
+\begin{lstlisting}[language={},numbers=none,caption={Cargo.toml de la aplicación.}]
+[dependencies]
+transbank-pos = "1.0"            # feature por defecto: serial
+
+[dev-dependencies]
+transbank-pos-sim = "1.0"
+\end{lstlisting}
+
+En Linux, el puerto serie necesita \texttt{libudev-dev} y \texttt{pkg-config} para compilar
+(\texttt{serialport}).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{11.4cm}@{}}
+\toprule
+\textbf{Feature} & \textbf{Qué agrega} \\
+\midrule
+\endhead
+\texttt{serial} (defecto) & \texttt{SerialTransport} (8N1, sin control de flujo). \\
+\texttt{tokio} & Clientes asíncronos (\texttt{transbank\_pos::tokio}). \\
+\texttt{tokio-serial} & Puerto serie asíncrono (\texttt{open\_serial}). \\
+\texttt{serde} & \texttt{Serialize}/\texttt{Deserialize} en solicitudes y respuestas. \\
+\texttt{tracing} & Trazas del enlace con datos sensibles redactados (\texttt{SEC-02}). \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Conceptos}
+
+\begin{itemize}
+  \item \textbf{Transporte inyectado:} serie (\texttt{SerialTransport}), TCP (\texttt{TcpTransport}, para puentes
+        serie–red y el simulador) o memoria (\texttt{MemoryTransport}, pruebas).
+  \item \textbf{Tiempos:} \texttt{LinkConfig::default()} espera el ACK 2 s y la respuesta 150 s; el cliente con
+        \texttt{with\_clock} acepta un reloj manual para pruebas.
+  \item \textbf{Rechazo = valor:} una tarjeta rechazada es \texttt{Ok} con \texttt{is\_approved() == false}; los
+        \texttt{Err} son fallas de comunicación o de protocolo.
+  \item \textbf{Nunca doble cobro (LINK-03, ADR-04):} el SDK no reenvía una venta, venta multicódigo ni anulación
+        después del ACK del POS. Si no llega respuesta, la aplicación consulta la última venta.
+  \item \textbf{Montos y campos validados:} \texttt{Amount} de 50 a 999.999.999 pesos; \texttt{Ticket} de 1 a 6
+        caracteres alfanuméricos; \texttt{OperationNumber} de 1 a 999.999.
+\end{itemize}
+
+% =====================================================================
+\section{Operaciones}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{8.0cm}@{}}
+\toprule
+\textbf{Método} & \textbf{Código} & \textbf{Qué hace} \\
+\midrule
+\endhead
+\texttt{poll} & 0100 & Comprueba que el POS responde. \\
+\texttt{load\_keys} & 0800 & Carga de llaves. \\
+\texttt{sale}, \texttt{sale\_with\_status} & 0200 & Venta; la segunda entrega los mensajes intermedios (0900). \\
+\texttt{multicode\_sale} & 0270 & Venta con código de comercio secundario. \\
+\texttt{last\_sale} & 0250 & Última venta (para resolver una venta sin respuesta). \\
+\texttt{refund} & 1200 & Anula una venta por número de operación (Integrado). \\
+\texttt{refund\_last} & 1200 & Anula la última venta (Autoservicio). \\
+\texttt{totals}, \texttt{sales\_detail} & 0700, 0260 & Totales y detalle desde el último cierre. \\
+\texttt{close} & 0500 & Cierre del día. \\
+\texttt{initialize}, \texttt{initialization\_result} & 0070, 0080 & Inicialización (Autoservicio). \\
+\texttt{set\_normal\_mode} & 0300 & Saca al POS del modo integrado. \\
+\bottomrule
+\end{longtable}
+Los códigos de función están en \texttt{crates/transbank-pos/src/protocol/function\_codes.rs} y en
+\texttt{docs/md/protocol-spec.md}.
+
+% =====================================================================
+\section{Ejemplo: cobro sin doble cobro}
+
+\begin{lstlisting}[language=Rust,caption={Venta con mensajes intermedios y resolución de una venta sin respuesta.}]
+use transbank_pos::serial::SerialTransport;
+use transbank_pos::{Error, IntermediateStatus, PosIntegrado, SaleRequest, SaleResponse};
+
+fn cobrar(puerto: &str, monto: u32, boleta: &str) -> transbank_pos::Result<Option<SaleResponse>> {
+    let transporte = SerialTransport::open(puerto, 115_200)?;
+    let mut pos = PosIntegrado::new(transporte);
+    pos.poll()?;
+
+    let solicitud = SaleRequest::new(monto, boleta)?;
+    match pos.sale_with_status(&solicitud, |estado: IntermediateStatus| {
+        println!("POS: {}", estado.message());
+    }) {
+        Ok(venta) if venta.is_approved() => Ok(Some(venta)),
+        Ok(venta) => {
+            println!("rechazada: {}", venta.response_code.message());
+            Ok(None)
+        }
+        // Sin respuesta tras el ACK: NUNCA reintentar la venta (LINK-03).
+        // Preguntar al POS por la ultima venta y comparar el ticket.
+        Err(Error::ResponseTimeout { .. }) => {
+            let ultima = pos.last_sale()?;
+            if ultima.ticket.as_deref() == Some(boleta) && ultima.is_approved() {
+                Ok(Some(ultima))
+            } else {
+                Ok(None)
+            }
+        }
+        Err(e) => Err(e),
+    }
+}
+\end{lstlisting}
+
+Para Autoservicio se usa \texttt{PosAutoservicio} (19.200 baudios por defecto). La API asíncrona
+(\texttt{transbank\_pos::tokio}) tiene los mismos métodos con \texttt{.await}.
+
+% =====================================================================
+\section{Pruebas con el simulador}
+
+\begin{lstlisting}[language=Rust,caption={Prueba determinista: venta rechazada (se ejecutó y pasa).}]
+use transbank_pos::transport::ManualClock;
+use transbank_pos::{PosIntegrado, SaleRequest};
+use transbank_pos_sim::{PosSimulator, Scenario, SimTransport, TerminalKind};
+
+#[test]
+fn venta_rechazada_en_el_simulador() -> transbank_pos::Result<()> {
+    let mut sim = PosSimulator::new(TerminalKind::Integrado);
+    sim.set_scenario(Scenario::RejectNextSale(1));
+    let reloj = ManualClock::new();
+    let mut pos = PosIntegrado::with_clock(
+        SimTransport::new(sim, reloj.clone()),
+        Default::default(),
+        reloj,
+    );
+    let venta = pos.sale(&SaleRequest::new(12_000, "ABC123")?)?;
+    assert!(!venta.is_approved());
+    Ok(())
+}
+\end{lstlisting}
+
+Escenarios: \texttt{approve}, \texttt{reject:CÓDIGO}, \texttt{intermediate}, \texttt{no-response},
+\texttt{corrupt-lrc:N}, \texttt{require-close}, \texttt{drop-acks:N}, \texttt{nak:N} y \texttt{voucher:N}. Por TCP:
+
+\begin{lstlisting}[language={},numbers=none,caption={Simulador como proceso aparte.}]
+tbk-pos-sim --listen 127.0.0.1:7777 --scenario no-response
+tbk-pos --tcp 127.0.0.1:7777 sale 12000 ABC123 --status
+\end{lstlisting}
+El simulador solo escucha en \emph{loopback} salvo \texttt{--allow-remote} (\texttt{SEC-04}); sus respuestas traen
+\texttt{terminal\_id} \texttt{SIM00001} y la CLI las marca como simulador.
+
+% =====================================================================
+\section{CLI \texttt{tbk-pos}}
+
+Conexión: \texttt{--port} (serie), \texttt{--tcp} o \texttt{--sim} (en memoria); \texttt{--autoservicio} para ese
+modelo. Opciones globales: \texttt{--json} (campos sensibles redactados), \texttt{--show-voucher}, \texttt{--yes}
+(sin confirmación en anulación y cierre), \texttt{--trace-file} (traza redactada a un archivo) y tiempos de espera.
+Subcomandos: \texttt{ports}, \texttt{autoconnect}, \texttt{poll}, \texttt{load-keys}, \texttt{init},
+\texttt{init-result}, \texttt{sale}, \texttt{multicode-sale}, \texttt{last-sale}, \texttt{refund},
+\texttt{refund-last}, \texttt{totals}, \texttt{detail}, \texttt{close}, \texttt{normal-mode} y \texttt{raw}.
+
+Códigos de salida: \texttt{0} aprobada u operación correcta, \texttt{1} rechazada por el POS, \texttt{2} error de
+comunicación o de protocolo, \texttt{64} uso incorrecto.
+
+% =====================================================================
+\section{Errores}
+
+\texttt{transbank\_pos::Error} (\texttt{crates/transbank-pos/src/error.rs}):
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{10.4cm}@{}}
+\toprule
+\textbf{Variante} & \textbf{Cuándo ocurre y qué hacer} \\
+\midrule
+\endhead
+\texttt{Io}, \texttt{Transport} & Falla del puerto o del socket. Revisar cable, puerto y permisos. \\
+\texttt{NoAck} & El POS no acusó recibo tras los reintentos (LINK-02). La operación \textbf{no} llegó al POS; se puede reintentar. \\
+\texttt{ResponseTimeout} & Hubo ACK pero no respuesta. \textbf{No reintentar}: consultar \texttt{last\_sale}. \\
+\texttt{BadLrc} & Respuesta corrupta más de 3 veces. Revisar el cable o la velocidad. \\
+\texttt{UnexpectedResponse} & El POS respondió a otra operación; incluye esperado, recibido y payload. \\
+\texttt{Parse} & Campo de la respuesta no interpretable; indica cuál. \\
+\texttt{InvalidArgument}, \texttt{Overflow} & Dato de la solicitud fuera de rango; no se envió nada. \\
+\texttt{TooManyFrames} & Detalle de ventas sobre el límite de 10.000 tramas (\texttt{SAFE-02}). \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Versionado y publicación}
+
+\begin{itemize}
+  \item SemVer. \texttt{1.0.0} está publicada en crates.io; la API pública (\texttt{.ai-context/public-api.md}) no
+        cambia de forma incompatible sin una versión mayor.
+  \item Publica solo el dueño, desde \texttt{main}, con \texttt{docs/md/release.md} (orden:
+        \texttt{transbank-pos}, luego simulador y CLI).
+  \item Antes de usarlo en producción: validación con un POS real (\texttt{HW-01},
+        \texttt{docs/md/hardware-testing.md}), aún pendiente.
+\end{itemize}
+
+% =====================================================================
+\section{Glosario}
+
+\begin{glosario}
+  \termino{ACK / NAK}{Acuse de recibo positivo o negativo de una trama.}
+  \termino{LRC}{Byte de control (XOR) que valida cada trama.}
+  \termino{POS}{Terminal de Transbank que lee la tarjeta y autoriza el pago.}
+  \termino{Voucher}{Comprobante que imprime el POS.}
+\end{glosario}
+
+\section{Referencias}
+\begin{itemize}
+  \item \texttt{README.md}, \texttt{.ai-context/public-api.md}, \texttt{docs/md/protocol-spec.md},
+        \texttt{docs/md/simulator-spec.md}, \texttt{docs/md/hardware-testing.md}, \texttt{docs/md/release.md}.
+\end{itemize}
+
+\end{document}

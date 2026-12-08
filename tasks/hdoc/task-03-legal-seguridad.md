@@ -57,7 +57,7 @@ Repositorio: `transbank-SDK` (tipo: lib; API HTTP: no; interfaz de usuario: no).
   prueba), controles, trazas, respuesta a incidentes y 4 brechas.
 - Verificado en el código: redacción `<redacted N chars>` (`message/responses.rs`, prueba incluida), `json.rs` de la
   CLI con `--show-voucher`, `confirm`/`--yes`, `--allow-remote` y loopback (`transbank-pos-sim/src/tcp.rs`),
-  `MAX_LIST_FRAMES` 10 000 (`exchange.rs`), lints `forbid/deny`, 312 `#[test]` (207/55/50) y 6 `proptest`.
+  `MAX_LIST_FRAMES` 10 000 (`exchange.rs`), lints `forbid/deny`, 312 `#[test]` (207/55/50) y 6 `proptest`. **Corregido en HDOC-04:** la ejecución real da 366 pruebas (261/55/50) + 39 doc-tests; los informes se actualizaron.
 - **Hallazgos:** sin `cargo audit`/`cargo deny`/escaneo de secretos en CI; sin `SECURITY.md`; HW-01 pendiente.
 - `bash docs/build-docs.sh` → 2 generados; `--check` OK. PDF y DOCX versionados (convención actual del repo; sin
   DOCOPS-01). Revisadas portada y páginas interiores.

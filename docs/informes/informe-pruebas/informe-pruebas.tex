@@ -1,0 +1,176 @@
+% informe-pruebas.tex — Informe de pruebas de transbank-SDK (TASK-HDOC-04).
+% Compilar con docs/build-docs.sh (tectonic -> PDF, pandoc -> DOCX).
+% Cifras de una ejecución real: cargo test --workspace --all-features --no-fail-fast (2026-12-07, macOS, develop-AGENTS).
+\documentclass{../../plantilla/raysac-informe}
+
+\producto{transbank-SDK}
+\titulo{Informe de pruebas}
+\titulocorto{Informe de pruebas}
+\version{1.0.0}
+\fecha{2026-12-07}
+\clasificacion{Público}
+\autor{raysac}
+
+\begin{document}
+
+\portada
+
+\begin{controlversiones}
+  \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-04): estrategia, suites, cobertura por módulo, casos críticos, CI y resultados reales.}
+\end{controlversiones}
+\clearpage
+
+\preliminares
+
+\setlength{\emergencystretch}{3em}
+
+% =====================================================================
+\section{Resumen}
+
+\begin{itemize}
+  \item \textbf{405 pruebas pasan}: 366 pruebas (261 en \texttt{transbank-pos}, 55 en la CLI, 50 en el simulador) y
+        39 ejemplos de documentación. 0 fallan, 0 ignoradas.
+  \item Deterministas y sin hardware (\texttt{QA-03}): transporte en memoria, simulador y reloj manual; las pruebas
+        TCP usan \texttt{127.0.0.1}.
+  \item El CI de \texttt{develop-AGENTS} está en verde en Ubuntu, macOS y Windows.
+  \item \textbf{Ninguna prueba con un POS real} (\texttt{HW-01}, del dueño).
+\end{itemize}
+
+% =====================================================================
+\section{Estrategia}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{11.0cm}@{}}
+\toprule
+\textbf{Nivel} & \textbf{Qué cubre} \\
+\midrule
+\endhead
+Unitarias & Tramas, LRC, decodificador, campos, tipos validados, códigos de respuesta, mensajes y transportes. \\
+Propiedades & \texttt{proptest} en 6 archivos: el decodificador nunca entra en pánico con bytes arbitrarios (\texttt{PROTO-04}), los tipos aceptan exactamente sus rangos, las solicitudes salen bien formadas y las respuestas hacen ida y vuelta. \\
+Basadas en modelo & \texttt{model\_based.rs}: secuencias aleatorias de operaciones contra un modelo del POS. \\
+Enlace & ACK/NAK, reintentos, LRC corrupto, basura en la línea, respuestas inesperadas, \emph{timeouts}, sin reenvío tras ACK, en versión síncrona y asíncrona. \\
+Cliente–simulador & Cada operación de Integrado y Autoservicio: aprobada, rechazada, sin respuesta, NAK, LRC corrupto (\texttt{QA-02}). \\
+CLI & El binario \texttt{tbk-pos} con el simulador: salidas, JSON redactado, confirmaciones y códigos de salida. \\
+Licencias & \texttt{license\_files.rs}: cada crate publica sus archivos de licencia y \texttt{NOTICE}. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Resultados de la ejecución}
+
+Comando: \texttt{cargo test --workspace --all-features --no-fail-fast} (macOS, 2026-12-07).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.0cm}r>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\caption{Resultados por suite.}\label{tab:suites}\\
+\toprule
+\textbf{Crate} & \textbf{Suite} & \textbf{Pasan} & \textbf{Contenido} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Crate} & \textbf{Suite} & \textbf{Pasan} & \textbf{Contenido} \\
+\midrule
+\endhead
+\texttt{transbank-pos} & unitarias (\texttt{src/}) & 75 & protocolo, mensajes, transportes \\
+ & \texttt{async\_link.rs} & 46 & enlace asíncrono \\
+ & \texttt{link.rs} & 22 & enlace síncrono \\
+ & \texttt{client\_autoservicio.rs} & 20 & cliente Autoservicio \\
+ & \texttt{link\_edge\_cases.rs} & 18 & casos borde del enlace \\
+ & \texttt{client\_integrado.rs} & 17 & cliente Integrado \\
+ & \texttt{properties.rs} & 16 & propiedades de tipos y mensajes \\
+ & \texttt{autoservicio\_messages.rs} & 13 & mensajes Autoservicio \\
+ & \texttt{client\_async.rs} & 13 & clientes asíncronos \\
+ & \texttt{serde.rs} & 6 & serialización \\
+ & \texttt{transport\_tcp.rs} & 5 & TCP en \emph{loopback} \\
+ & \texttt{decoder\_properties.rs} & 3 & decodificador sin pánico \\
+ & \texttt{integrado\_messages.rs} & 3 & mensajes Integrado \\
+ & \texttt{smoke.rs} & 2 & API visible \\
+ & \texttt{license\_files.rs} & 1 & licencias \\
+ & \texttt{model\_based.rs} & 1 & modelo del POS \\
+ & \emph{doc-tests} & 33 & ejemplos de la documentación \\
+\texttt{transbank-pos-cli} & unitarias & 9 & JSON redactado, formato, argumentos \\
+ & \texttt{cli.rs} & 28 & Integrado \\
+ & \texttt{cli\_autoservicio.rs} & 16 & Autoservicio \\
+ & \texttt{smoke.rs} & 2 & \texttt{--help}, versión \\
+\texttt{transbank-pos-sim} & unitarias & 6 & escenarios \\
+ & \texttt{simulator.rs} & 44 & simulador con el enlace real \\
+ & \emph{doc-tests} & 6 & ejemplos \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Total}} & \textbf{405} & 0 fallan, 0 ignoradas \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Cobertura por módulo}
+
+No hay herramienta de cobertura de líneas en el repositorio; la tabla cuenta las pruebas unitarias de cada
+módulo de \texttt{transbank-pos} (las de integración, arriba, ejercitan los clientes y el enlace).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.0cm}r>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+\textbf{Módulo} & \textbf{Unitarias} & \textbf{Además} \\
+\midrule
+\endhead
+\texttt{message/responses.rs} & 16 & redacción de \texttt{Debug} (\texttt{SEC-03}) \\
+\texttt{protocol/decoder.rs} & 10 & \texttt{decoder\_properties.rs} \\
+\texttt{protocol/types.rs} & 8 & \texttt{properties.rs} \\
+\texttt{message/integrado.rs} & 6 & \texttt{integrado\_messages.rs} \\
+\texttt{exchange.rs} & 5 & límite de tramas (\texttt{SAFE-02}) \\
+\texttt{protocol/fields.rs} & 5 & \\
+\texttt{serial.rs} & 5 & \\
+\texttt{transport/memory.rs} & 5 & \\
+\texttt{protocol/frame.rs} & 4 & \\
+\texttt{codes.rs}, \texttt{error.rs} & 3 + 3 & \\
+\texttt{protocol/lrc.rs}, \texttt{transport/mod.rs} & 2 + 2 & \\
+\texttt{link.rs} & 1 & \texttt{link.rs}, \texttt{link\_edge\_cases.rs}, \texttt{async\_link.rs} (86) \\
+\texttt{client/} & 0 & 50 en las suites de clientes \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Casos críticos}
+
+\begin{itemize}
+  \item \textbf{Sin doble cobro (LINK-03):} \texttt{acknowledged\_sale\_without\_response\_is\_not\_resent}
+        (\texttt{link.rs}) y la verificación en \texttt{client\_autoservicio.rs} de que el simulador recibió una
+        sola venta tras el ACK.
+  \item \textbf{Reintentos acotados (LINK-02):} \texttt{no\_ack\_retries\_three\_times},
+        \texttt{nak\_nak\_ack\_succeeds\_on\_third\_attempt}, \texttt{three\_naks\_fail\_with\_nak\_count}.
+  \item \textbf{Integridad (LINK-01):} \texttt{bad\_lrc\_is\_nakked\_then\_good\_frame\_accepted},
+        \texttt{more\_than\_three\_bad\_lrc\_fail}.
+  \item \textbf{Respuesta equivocada (LINK-06):} \texttt{unexpected\_function\_code\_is\_an\_error\_after\_ack}.
+  \item \textbf{Basura y límites (LINK-07, SAFE-02):} \texttt{garbage\_is\_ignored},
+        \texttt{detail\_list\_is\_bounded}.
+  \item \textbf{Plazos (LINK-04):} \texttt{intermediate\_messages\_do\_not\_extend\_the\_deadline}.
+  \item \textbf{Sin pánico (PROTO-04):} propiedades del decodificador y \texttt{date\_parse\_never\_panics}.
+  \item \textbf{Rangos exactos (API-04):} \texttt{amount\_accepts\_exactly\_the\_sale\_range},
+        \texttt{ticket\_accepts\_exactly\_1\_to\_6\_alphanumerics}.
+\end{itemize}
+
+% =====================================================================
+\section{Integración continua}
+
+\texttt{.github/workflows/ci.yml}, en Ubuntu, macOS y Windows: \texttt{cargo fmt --check},
+\texttt{clippy -D warnings} (todas las features y sin features por defecto),
+\texttt{cargo test --workspace --all-features}, \texttt{cargo doc} y compilación con todas las features. Antes de
+integrar cada rama se corre además la verificación del ecosistema (pruebas, guardia de pruebas, documentación y
+deriva).
+
+% =====================================================================
+\section{Brechas}
+
+\begin{enumerate}
+  \item \textbf{Sin POS real} (\texttt{HW-01}): el protocolo se verificó contra la especificación y el simulador.
+  \item \textbf{Sin cobertura de líneas ni pruebas de mutación} (\texttt{cargo-llvm-cov},
+        \texttt{cargo-mutants}).
+  \item \textbf{Sin auditoría de dependencias en CI} (ver informe de seguridad).
+\end{enumerate}
+
+% =====================================================================
+\section{Glosario}
+
+\begin{glosario}
+  \termino{Doc-test}{Ejemplo de la documentación de Rust que se compila y ejecuta como prueba.}
+  \termino{Proptest}{Prueba de propiedades con entradas generadas al azar.}
+  \termino{Simulador}{Implementación del lado POS del protocolo, para pruebas sin hardware.}
+\end{glosario}
+
+\end{document}

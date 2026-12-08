@@ -17,6 +17,7 @@
 
 \begin{controlversiones}
   \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-03): activos, superficies, modelo STRIDE, controles con referencia a constraints.md y al código, trazas, respuesta a incidentes y brechas.}
+  \cvfila{1.1}{2026-12-07}{raysac}{Corrección de cifras de pruebas con una ejecución real (HDOC-04).}
 \end{controlversiones}
 \clearpage
 
@@ -33,8 +34,8 @@ habla con Transbank por su cuenta (\texttt{.ai-context/security-model.md} §1). 
 venta que no lo fue, filtrar datos parciales de tarjeta en registros, que la caja se caiga o se cuelgue con bytes
 basura, y que un simulador expuesto en la red se confunda con un POS real.
 
-Cada riesgo tiene un control con ID en \texttt{.ai-context/constraints.md} y pruebas: 312 \texttt{\#[test]} (207 en
-\texttt{transbank-pos}, 55 en la CLI, 50 en el simulador), 6 bloques \texttt{proptest} contra entradas
+Cada riesgo tiene un control con ID en \texttt{.ai-context/constraints.md} y pruebas: 366 pruebas ejecutadas (261 en
+\texttt{transbank-pos}, 55 en la CLI, 50 en el simulador) más 39 ejemplos de documentación, 6 archivos con bloques \texttt{proptest} contra entradas
 arbitrarias, todo determinista y sin hardware (\texttt{QA-03}).
 
 % =====================================================================

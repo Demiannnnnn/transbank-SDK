@@ -3,7 +3,7 @@
 | Atributo | Detalle |
 |:--|:--|
 | **ID** | `HDOC-04` |
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ (2026-12-07, Claude; cuota de agy agotada) |
 | **Depende de** | HDOC-01 |
 | **Rama** | `dev/hdoc-04` |
 | **Prioridad** | P1 |
@@ -35,10 +35,23 @@ Repositorio: `transbank-SDK` (tipo: lib; API HTTP: no; interfaz de usuario: no).
 
 ## 4. Criterios de aceptación
 
-- [ ] Documentos compilados en PDF y DOCX y enlazados desde la tabla Documentación del README.
-- [ ] `docs/build-docs.sh --check` pasa; verificación de AGENTS.md sin regresiones.
-- [ ] Reporte con la salida real de los comandos y la lista de archivos generados (con número de páginas de cada PDF).
+- [x] Documentos compilados en PDF y DOCX y enlazados desde la tabla Documentación del README.
+- [x] `docs/build-docs.sh --check` pasa; verificación de AGENTS.md sin regresiones.
+- [x] Reporte con la salida real de los comandos y la lista de archivos generados (con número de páginas de cada PDF).
 
 ## Reporte
 
-_(lo completa agy)_
+- `docs/informes/guia-integracion/` (8 páginas): crates, instalación y features, conceptos (LINK-03, rangos),
+  tabla de operaciones con códigos de función (verificados en `function_codes.rs`), **ejemplo de cobro sin doble
+  cobro** y **prueba con el simulador**, ambos compilados en un proyecto aparte contra `crates/` (la prueba se
+  ejecutó: 1 passed), CLI `tbk-pos` (flags y subcomandos leídos de `main.rs`, códigos de salida 0/1/2/64),
+  tabla de `Error`, versionado y publicación.
+- `docs/informes/informe-pruebas/` (7 páginas): estrategia, resultados por suite, unitarias por módulo, casos
+  críticos con nombres de prueba y su ID, CI y brechas.
+- `cargo test --workspace --all-features --no-fail-fast` (macOS): **405 pasan** = transbank-pos 75 + 186 + 33
+  doc-tests; CLI 9 + 46; simulador 6 + 44 + 6 doc-tests. 0 fallan, 0 ignoradas. CI de `develop-AGENTS` en verde.
+- **Corrección:** los informes legal y de seguridad (HDOC-03) decían 312 pruebas (207/55/50), cifra salida de
+  contar `#[test]` en el código. La ejecución real da 366 (261/55/50) + 39 doc-tests; se corrigieron
+  (versión 1.1 en su control de versiones).
+- `bash docs/build-docs.sh` → 4 generados; `--check` OK; PDF/DOCX versionados (convención del repo). Revisadas
+  portada y páginas interiores.
