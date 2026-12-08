@@ -1,0 +1,223 @@
+% informe-legal.tex — Informe legal y matriz de cumplimiento de transbank-SDK (TASK-HDOC-03).
+% Compilar con docs/build-docs.sh (tectonic -> PDF, pandoc -> DOCX).
+% Rutas, versiones y pruebas citadas se leyeron del repositorio (rama develop-AGENTS, 2026-12-07).
+\documentclass{../../plantilla/raysac-informe}
+
+\producto{transbank-SDK}
+\titulo{Informe legal y matriz de cumplimiento}
+\titulocorto{Informe legal}
+\version{1.0.0}
+\fecha{2026-12-07}
+\clasificacion{Público}
+\autor{raysac}
+
+\begin{document}
+
+\portada
+
+\begin{controlversiones}
+  \cvfila{1.0}{2026-12-07}{raysac}{Versión inicial (TASK-HDOC-03): marco normativo y contractual que toca el SDK, cómo lo cumple el código, evidencia, brechas y matriz de cumplimiento.}
+\end{controlversiones}
+
+\avisolegalestandar
+
+\clearpage
+\preliminares
+
+\setlength{\emergencystretch}{3em}
+
+% =====================================================================
+\section{Resumen ejecutivo}
+
+\textbf{transbank-SDK} es un SDK Rust \textbf{no oficial} (workspace \texttt{1.0.0}, licencia
+\texttt{MIT OR Apache-2.0}, publicado en crates.io) que habla el protocolo serie de los terminales POS de
+Transbank (modelos Integrado y Autoservicio). Lo forman la librería \texttt{transbank-pos}, la CLI
+\texttt{transbank-pos-cli} y el simulador \texttt{transbank-pos-sim}.
+
+El SDK no procesa pagos: el terminal POS lee la tarjeta, cifra y se comunica con Transbank por su cuenta. El SDK
+solo le pide al POS que cobre, anule o cierre, y recibe el resultado. Por eso casi todas las obligaciones legales
+y contractuales (afiliación con Transbank, PCI DSS, atención al consumidor, documentos tributarios) recaen en el
+\textbf{comercio} y en el \textbf{software de caja} que integra el SDK.
+
+Conclusiones:
+\begin{itemize}
+  \item El SDK no recibe ni guarda PAN, CVV ni PIN (\texttt{SEC-01}); los datos parciales que entrega el POS se
+        redactan en \texttt{Debug}, trazas y JSON de la CLI (\texttt{SEC-02}, \texttt{SEC-03}).
+  \item El mayor riesgo para el consumidor, el \textbf{doble cobro}, se previene por diseño: nunca se reenvía una
+        venta o anulación después del ACK del POS (\texttt{LINK-03}, ADR-04).
+  \item Licencias y marca: sin código copiado de los SDK oficiales (\texttt{LEG-02}); ``no oficial'' visible en
+        README, documentación de los crates y \texttt{--help} (\texttt{LEG-03}).
+  \item 312 pruebas automatizadas (207 en la librería, 55 en la CLI, 50 en el simulador); \textbf{ninguna contra
+        un POS real}: la validación con hardware (\texttt{HW-01}) sigue pendiente.
+\end{itemize}
+
+% =====================================================================
+\section{Delimitación del rol jurídico del SDK}
+
+\begin{itemize}
+  \item \textbf{Quién contrata con Transbank:} el comercio, mediante su contrato de afiliación. El SDK no es parte de
+        ese contrato ni está certificado ni respaldado por Transbank.
+  \item \textbf{Quién atiende al consumidor:} el comercio. El SDK entrega al software de caja el resultado exacto de
+        cada operación (aprobada, rechazada o sin respuesta) para que el comercio actúe correctamente.
+  \item \textbf{Arquitectura \emph{sans-IO}:} el núcleo del protocolo (\texttt{protocol/}, \texttt{message/})
+        no toca puertos ni reloj; el transporte (serie, TCP o memoria) se inyecta (\texttt{transport/},
+        \texttt{serial.rs}). Las decisiones de negocio quedan en la aplicación.
+\end{itemize}
+
+% =====================================================================
+\section{Protección al consumidor: Ley N° 19.496}
+
+\textbf{Obligaciones relevantes.} Cobrar lo informado, no cobrar dos veces y entregar comprobante de la
+operación.
+
+\textbf{Cómo lo cumple el SDK.}
+\begin{itemize}
+  \item \textbf{Sin doble cobro:} \texttt{LINK-02} reintenta solo tramas no acusadas por el POS; \texttt{LINK-03}
+        prohíbe reenviar una venta, venta multicódigo o anulación después del ACK. Si no llega respuesta, la API
+        ofrece consultar la última venta (\texttt{last\_sale}) en lugar de cobrar de nuevo.
+  \item \textbf{Resultado honesto:} un rechazo es un valor (\texttt{is\_approved()}, ADR-03, \texttt{API-02}), y
+        una respuesta de otro código de función nunca se interpreta como la esperada (\texttt{LINK-06}).
+  \item \textbf{Montos exactos:} pesos como enteros (\texttt{API-03}); validación antes de enviar
+        (\texttt{PROTO-07}).
+  \item \textbf{Comprobante:} el SDK entrega el voucher que imprime el POS; la CLI pide confirmación antes de
+        anular o cerrar, salvo \texttt{--yes} (\texttt{crates/transbank-pos-cli/src/main.rs}).
+\end{itemize}
+
+\textbf{Evidencia.} Pruebas cliente–simulador por operación (aprobada, rechazada, \emph{timeout}, NAK, LRC
+corrupto; \texttt{QA-02}) y la prueba de no reenvío tras ACK en \texttt{crates/transbank-pos/tests/}
+(por ejemplo \texttt{client\_autoservicio.rs}).
+
+\textbf{Brechas.} Sin pruebas con un POS real (\texttt{HW-01}); el comportamiento del enlace se verificó contra
+la especificación (\texttt{docs/md/protocol-spec.md}) y el simulador.
+
+% =====================================================================
+\section{Medios de pago y fraude}
+
+\subsection{Normas y contratos de Transbank; PCI DSS}
+PCI DSS es un estándar contractual de la industria de tarjetas, no una ley chilena; lo exige Transbank al comercio
+según su contrato. Con un POS que lee la tarjeta y cifra por su cuenta, el software de caja queda fuera del
+manejo de datos completos de tarjeta, lo que reduce su alcance PCI.
+
+\textbf{Cómo lo apoya el SDK.} No pide ni recibe PAN, CVV ni PIN (\texttt{SEC-01}); el número de cuenta llega
+enmascarado desde el POS y además se redacta (\texttt{SEC-02}, \texttt{SEC-03},
+\texttt{message/responses.rs}).
+
+\textbf{Brecha.} El SDK no está homologado por Transbank. Si el contrato del comercio exige software certificado,
+debe consultarse antes de usarlo en producción.
+
+\subsection{Ley N° 20.009 (uso fraudulento de tarjetas)}
+Regula la responsabilidad ante el uso fraudulento de medios de pago (modificada por la Ley 21.234 de 2020). El SDK
+no autoriza transacciones ni valida identidad: lo hace el POS con Transbank. No tiene obligaciones directas; aporta
+trazabilidad (código de autorización y número de operación en cada respuesta, \texttt{PROTO-06}).
+
+% =====================================================================
+\section{Normativa tributaria}
+
+El SDK no emite documentos tributarios. El DL 825 (art. 54) y la normativa del SII reconocen, en ciertos casos,
+valor de boleta a comprobantes de pago electrónico; si el comercio usa el voucher con ese fin, el cumplimiento es
+suyo y del software de caja, y debe validarse con un asesor tributario. El SDK entrega el voucher íntegro cuando la
+aplicación lo pide (en la CLI, \texttt{--show-voucher}).
+
+% =====================================================================
+\section{Protección de datos personales: Leyes N° 19.628 y N° 21.719}
+
+La Ley 19.628 (1999) rige el tratamiento de datos personales. La Ley 21.719, publicada el 13 de diciembre de
+2024, la reforma de fondo (principios, derechos de los titulares, deber de seguridad, notificación de brechas y
+una Agencia de Protección de Datos Personales) y entra en vigencia 24 meses después de su publicación, es decir,
+\textbf{desde diciembre de 2026}. La fecha exacta debe confirmarla un abogado.
+
+\textbf{Datos que entrega el POS:} últimos 4 dígitos, tipo y marca de tarjeta, número de cuenta enmascarado,
+montos, fechas, código de autorización y voucher. Asociados a una compra concreta pueden identificar a una persona.
+
+\textbf{Cómo los trata el SDK} (\texttt{.ai-context/security-model.md}): no persiste nada; sin la feature
+\texttt{tracing} no escribe en ningún lado; con ella, el payload completo solo aparece en nivel \texttt{trace} y
+con número de cuenta y voucher redactados; \texttt{Debug} y el JSON de la CLI muestran solo el largo de esos campos.
+La CLI no guarda archivos salvo \texttt{--out} explícito.
+
+\textbf{Responsable del tratamiento:} el comercio y su software de caja.
+
+% =====================================================================
+\section{Ciberseguridad: Ley N° 21.663 de 2024}
+
+Sus deberes recaen en los prestadores de servicios esenciales y operadores de importancia vital. El SDK no es un
+servicio. Aporta controles útiles al integrador: sin código \texttt{unsafe} (\texttt{SAFE-01}), sin pánicos ante
+cualquier entrada (\texttt{PROTO-04}, con \texttt{proptest}), buffers acotados (\texttt{SAFE-02}) y simulador que solo
+escucha en \texttt{127.0.0.1} salvo \texttt{--allow-remote} (\texttt{SEC-04}). Detalle en el informe de seguridad.
+
+% =====================================================================
+\section{Propiedad intelectual, marca y licencias}
+
+\begin{itemize}
+  \item \textbf{Licencia:} \texttt{MIT OR Apache-2.0} en cada crate, con \texttt{NOTICE} incluido al publicar
+        (\texttt{LEG-01}).
+  \item \textbf{Sin copia de código} de los SDK oficiales u otros proyectos; los datos portados de la
+        especificación llevan comentario de origen (\texttt{LEG-02}).
+  \item \textbf{Marca Transbank:} se usa solo para describir con qué terminales interopera; ``no oficial'' en
+        README, documentación y \texttt{--help}; sin logos; nombres de crate sin aparentar oficialidad
+        (\texttt{LEG-03}, \texttt{LEG-04}).
+\end{itemize}
+
+% =====================================================================
+\section{Matriz de cumplimiento}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.8cm}@{}}
+\caption{Matriz de cumplimiento de transbank-SDK.}\label{tab:matriz}\\
+\toprule
+\textbf{Norma} & \textbf{Obligación} & \textbf{Implementación} & \textbf{Evidencia} & \textbf{Estado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Norma} & \textbf{Obligación} & \textbf{Implementación} & \textbf{Evidencia} & \textbf{Estado} \\
+\midrule
+\endhead
+Ley 19.496 & No cobrar dos veces & \texttt{LINK-02}, \texttt{LINK-03} (\texttt{link.rs}) & Prueba de no reenvío tras ACK & Cumple (simulado) \\
+Ley 19.496 & Informar el resultado real & \texttt{API-02}, \texttt{LINK-06} & Pruebas cliente–simulador (\texttt{QA-02}) & Cumple (simulado) \\
+Ley 19.496 & Cobrar el monto informado & \texttt{API-03}, \texttt{PROTO-07} & Pruebas de validación de montos & Cumple \\
+PCI DSS (contrato) & No manejar datos completos de tarjeta & \texttt{SEC-01} & Revisión de tipos de respuesta & Cumple \\
+PCI DSS / 19.628 & No exponer datos parciales & \texttt{SEC-02}, \texttt{SEC-03}, \texttt{json.rs} de la CLI & Prueba de \texttt{Debug} redactado (\texttt{responses.rs}) & Cumple \\
+Contrato Transbank & Software homologado & --- & --- & No homologado \\
+Ley 20.009 & Trazabilidad de la operación & \texttt{PROTO-06} (código de autorización, operación) & Fixtures de respuestas & Cumple \\
+DL 825 art. 54 & Comprobante con valor de boleta & Entrega del voucher & --- & Aplica al comercio \\
+Ley 19.628 / 21.719 & Minimización y seguridad & Sin persistencia; trazas redactadas & \texttt{security-model.md}; pruebas de redacción & Cumple en el SDK \\
+Ley 21.663 & Gestión de riesgos & \texttt{SAFE-01..03}, \texttt{PROTO-04}, \texttt{SEC-04} & \texttt{proptest}, pruebas del simulador & Aplica al integrador \\
+Licencias y marca & No copiar, no aparentar oficialidad & \texttt{LEG-01..04} & \texttt{NOTICE}, README, \texttt{--help} & Cumple \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Brechas y riesgos}\label{sec:brechas}
+
+\begin{enumerate}
+  \item \textbf{Sin validación con hardware real} (\texttt{HW-01}, del dueño). Riesgo alto en producción: el enlace
+        se probó solo contra la especificación y el simulador.
+  \item \textbf{No homologado por Transbank.} Riesgo contractual para el comercio.
+  \item \textbf{Sin auditoría de dependencias ni licencias en CI} (\texttt{.github/workflows/} corre
+        \texttt{fmt}, \texttt{clippy}, pruebas, documentación y compilación). Riesgo medio.
+  \item \textbf{Valor tributario del voucher:} depende del uso que le dé el comercio; requiere validación tributaria.
+\end{enumerate}
+
+% =====================================================================
+\section{Glosario}
+
+\begin{glosario}
+  \termino{ACK / NAK}{Acuse de recibo positivo o negativo de una trama en el enlace serie.}
+  \termino{LRC}{Byte de control (XOR) que valida cada trama.}
+  \termino{PAN}{Número completo de la tarjeta.}
+  \termino{PCI DSS}{Estándar de seguridad de datos de la industria de tarjetas de pago.}
+  \termino{POS}{Terminal de punto de venta de Transbank que lee la tarjeta y autoriza el pago.}
+  \termino{Voucher}{Comprobante de la operación que imprime el POS.}
+\end{glosario}
+
+\section{Referencias}
+\begin{itemize}
+  \item Ley N° 19.496 sobre protección de los derechos de los consumidores.
+  \item Ley N° 20.009 y Ley N° 21.234 sobre uso fraudulento de tarjetas y medios de pago.
+  \item Decreto Ley N° 825 de 1974, art. 54.
+  \item Ley N° 19.628 de 1999 y Ley N° 21.719 de 2024 sobre protección de datos personales.
+  \item Ley N° 21.663 de 2024, Ley Marco de Ciberseguridad.
+  \item PCI Security Standards Council, PCI DSS.
+  \item Repositorio: \texttt{.ai-context/constraints.md}, \texttt{.ai-context/security-model.md},
+        \texttt{docs/md/protocol-spec.md}, \texttt{docs/md/hardware-testing.md}.
+\end{itemize}
+
+\end{document}

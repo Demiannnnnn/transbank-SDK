@@ -3,7 +3,7 @@
 | Atributo | Detalle |
 |:--|:--|
 | **ID** | `HDOC-03` |
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ (2026-12-07, Claude; cuota de agy agotada) |
 | **Depende de** | HDOC-01 |
 | **Rama** | `dev/hdoc-03` |
 | **Prioridad** | P1 |
@@ -49,4 +49,15 @@ Repositorio: `transbank-SDK` (tipo: lib; API HTTP: no; interfaz de usuario: no).
 
 ## Reporte
 
-_(lo completa agy)_
+- `docs/informes/informe-legal/` (8 páginas): rol del SDK (no procesa pagos; el comercio contrata con Transbank),
+  Ley 19.496 (doble cobro, resultado honesto, montos), PCI DSS (contractual), Leyes 20.009/21.234, DL 825 art. 54
+  (voucher; aplica al comercio), Leyes 19.628/21.719 (vigencia desde diciembre de 2026, a confirmar), Ley 21.663,
+  licencias y marca (LEG-01..04). Matriz de 11 filas y 4 brechas. Aviso legal estándar.
+- `docs/informes/informe-seguridad/` (7 páginas): activos, superficies, STRIDE con 10 amenazas (ID + archivo +
+  prueba), controles, trazas, respuesta a incidentes y 4 brechas.
+- Verificado en el código: redacción `<redacted N chars>` (`message/responses.rs`, prueba incluida), `json.rs` de la
+  CLI con `--show-voucher`, `confirm`/`--yes`, `--allow-remote` y loopback (`transbank-pos-sim/src/tcp.rs`),
+  `MAX_LIST_FRAMES` 10 000 (`exchange.rs`), lints `forbid/deny`, 312 `#[test]` (207/55/50) y 6 `proptest`.
+- **Hallazgos:** sin `cargo audit`/`cargo deny`/escaneo de secretos en CI; sin `SECURITY.md`; HW-01 pendiente.
+- `bash docs/build-docs.sh` → 2 generados; `--check` OK. PDF y DOCX versionados (convención actual del repo; sin
+  DOCOPS-01). Revisadas portada y páginas interiores.
