@@ -1,5 +1,11 @@
 # Handoff — transbank-SDK
 
+> **Rama de trabajo desde 2026-12-13: `develop-AGENTS-skip-ci`** (ADR-0013 de `ecosistema-arquitectura`). Por la
+> escasez de minutos de GitHub Actions, cada tarea sale de esa rama en `dev/<id>-<tema>`, se verifica completa en
+> local (AGENTS.md §9) y se mergea con git en `develop-AGENTS-skip-ci`, con `[skip ci]` en todos los commits y sin
+> PR. El dueño la pasará más adelante a `develop-AGENTS` con un PR (ahí corre Actions).
+
+
 Última actualización: 2026-11-12 — auditoría del protocolo integrada (`docs/md/release-prep-2026-11.md`: TBK-01/03/04/07 corregidos, TBK-05/06 pendientes), 405 tests; propuesta del código 90 en PR #1 (borrador, decide el dueño); PR `develop-AGENTS → develop` abierto. Sin publicar ni tag. Antes: 2026-11-05 — AUTO-01 y ASYNC-01 integradas en `develop-AGENTS`, 396 tests, sin publicar ni tag. Nada en curso. HW-01 sigue siendo del dueño. Worktree de integración: `~/wt/tbk-int` (reemplaza a `../tbk-wt-orch`).
 
 ## 1. Estado
