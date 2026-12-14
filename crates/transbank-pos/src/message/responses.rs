@@ -1,4 +1,4 @@
-//! POS Integrado responses and their parsers (`docs/protocol-spec.md` §5, §6).
+//! POS Integrado responses and their parsers (`docs/md/protocol-spec.md` §5, §6).
 //!
 //! Every parser checks the function code ([`Error::UnexpectedResponse`] otherwise),
 //! keeps the raw payload in `raw` and never invents values for absent fields
@@ -22,7 +22,7 @@ use crate::protocol::{
 const VOUCHER_LINE: usize = 40;
 
 /// Shows the length of a sensitive value, never its content (SEC-03).
-struct Redacted<'a>(&'a Option<String>);
+pub(super) struct Redacted<'a>(pub(super) &'a Option<String>);
 
 impl fmt::Debug for Redacted<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -33,7 +33,7 @@ impl fmt::Debug for Redacted<'_> {
     }
 }
 
-fn voucher_lines(voucher: Option<&String>) -> Option<Vec<&str>> {
+pub(super) fn voucher_lines(voucher: Option<&String>) -> Option<Vec<&str>> {
     let voucher = voucher?;
     let count = voucher.chars().count();
     if count == 0 || count % VOUCHER_LINE != 0 {
@@ -513,7 +513,7 @@ pub fn parse_multicode_detail_entry(payload: &str) -> Result<MultiCodeDetailEntr
 }
 
 /// `true` if a detail entry marks the end of the list (empty authorization code,
-/// `docs/protocol-spec.md` §4.2).
+/// `docs/md/protocol-spec.md` §4.2).
 #[must_use]
 pub fn is_detail_terminator(entry: &DetailEntry) -> bool {
     entry.authorization_code.is_none()

@@ -1,0 +1,21 @@
+@startuml ecosistema
+!include ../../plantilla/estilo.puml
+title transbank-SDK y sus vecinos directos en el ecosistema raysac
+left to right direction
+
+rectangle "transbank-SDK\n[SDK POS Transbank, Rust]\n**este repositorio**" as tbk #E8F0FE
+rectangle "gestion-comercial\n[ventas, DTE, caja, inventario]" as gc <<planificado>>
+
+gc ..> tbk : pagos en caja / POS
+
+note bottom of tbk
+  Solo este producto y sus vecinos directos.
+  Mapa completo y vigente (uno solo) en ecosistema-arquitectura:
+  docs/diagramas/fuentes/contenedores.puml
+  Contratos: contratos/ de ese repo (ADR-0008).
+end note
+
+legend bottom
+  Flecha continua: en uso. Punteada / atenuado (<<planificado>>): previsto en tareas, aún no existe.
+endlegend
+@enduml
